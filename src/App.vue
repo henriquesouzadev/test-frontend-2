@@ -3,7 +3,11 @@
 <template>
   <v-app class="app-background">
     <v-main class="full-screen">
-      <router-view />
+      <router-view v-slot="{ Component }">
+        <keep-alive>
+          <component :is="Component" />
+        </keep-alive>
+      </router-view>
     </v-main>
   </v-app>
 </template>

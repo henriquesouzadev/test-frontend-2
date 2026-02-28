@@ -1,83 +1,51 @@
 <script setup>
 import { ref } from "vue";
+import SearchForm from "../components/SearchForm.vue";
+import { searchVideos } from "../services/youtubeService";
+import VideoList from "../components/VideoList.vue";
 
-const query = ref("");
-const searchForm = ref(null);
 const error = ref("");
-const valid = ref(false);
 const results = ref([]);
-const searched = ref(results.length > 0);
+const hasSearched = ref(false);
+const queryTerm = ref(""); // keep the last search term
+const nextPageToken = ref(null);
+const prevPageToken = ref(null);
 
-const API_KEY = import.meta.env.VITE_YOUTUBE_API_KEY; // Substitua pela sua chave de API do YouTube
-
-const rules = {
-  required: (value) => !!value || "Campo obrigatório",
-};
-
-const submitSearch = async () => {
+const submitSearch = async (term, pageToken = "") => {
+  // called for both initial search and pagination
+  queryTerm.value = term;
   results.value = [];
   error.value = "";
 
-  if (!searchForm.value.validate()) return;
-
-  try {
-    const url = `https://www.googleapis.com/youtube/v3/search?part=snippet&q=${encodeURIComponent(
-      query.value,
-    )}&type=video&key=${API_KEY}`;
-
-    const response = await fetch(url);
-
-    if (!response.ok) {
-      throw new Error("Erro na requisição");
-    }
-
-    const data = await response.json();
-    results.value = data.items || [];
-  } catch (e) {
-    error.value = e.message || "Ocorreu um erro ao buscar os vídeos";
-  }
+  const data = await searchVideos(term, pageToken);
+  results.value = data.items || [];
+  nextPageToken.value = data.nextPageToken || null;
+  prevPageToken.value = data.prevPageToken || null;
+  hasSearched.value = true;
 };
 </script>
 
 <template>
   <div class="container">
-    <div :class="['search-box', { moved: searched }]">
-      <v-card-title class="text-center">Pesquisar</v-card-title>
+    <SearchForm @search="submitSearch" />
+    <VideoList v-if="hasSearched" :videos="results" />
 
-      <v-form ref="searchForm" @submit.prevent="submitSearch">
-        <v-text-field
-          v-model="query"
-          label="Pesquisar"
-          :rules="[rules.required]"
-          required
-        />
-        <v-btn type="submit" color="primary" @click="submitSearch"
-          >Pesquisar</v-btn
-        >
-      </v-form>
-    </div>
-
-    <!-- Resultados -->
-    <div v-if="results.length" class="results">
-      <v-card
-        v-for="item in results"
-        class="mb-4 pa-4"
-        :key="item.id.videoId"
-        :to="`/video/${item.id.videoId}`"
+    <!-- pagination controls -->
+    <div v-if="hasSearched" class="pagination mt-4">
+      <v-btn
+        color="primary"
+        :disabled="!prevPageToken"
+        @click="submitSearch(queryTerm, prevPageToken)"
       >
-        <v-row>
-          <v-col cols="4">
-            <v-img
-              :src="item.snippet.thumbnails.medium.url"
-              aspect-ratio="16/9"
-            />
-          </v-col>
-          <v-col cols="8">
-            <h3 class="title">{{ item.snippet.title }}</h3>
-            <p class="description">{{ item.snippet.description }}</p>
-          </v-col>
-        </v-row>
-      </v-card>
+        Anterior
+      </v-btn>
+      <v-btn
+        color="primary"
+        :disabled="!nextPageToken"
+        @click="submitSearch(queryTerm, nextPageToken)"
+      >
+        Próxima
+      </v-btn>
     </div>
   </div>
 </template>
@@ -101,29 +69,8 @@ const submitSearch = async () => {
   transition: all 0.5s ease;
 }
 
-.search-box.moved {
-  align-items: flex-start; /* depois da busca vai para o topo */
-  padding-top: 40px;
-}
-
-.results {
-  width: 90%;
-  max-width: 800px;
-  margin-top: 4rem;
-}
-
-.title {
-  font-size: 14px;
-  font-weight: bold;
-  color: #fff;
-  text-align: left;
-  margin-top: 0;
-  margin-bottom: 8px;
-}
-
-.description {
-  font-size: 14px;
-  color: #666;
-  text-align: left;
+.pagination {
+  display: flex;
+  gap: 1rem;
 }
 </style>
