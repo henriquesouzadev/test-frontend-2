@@ -12,7 +12,6 @@ const nextPageToken = ref(null);
 const prevPageToken = ref(null);
 
 const submitSearch = async (term, pageToken = "") => {
-  // called for both initial search and pagination
   queryTerm.value = term;
   results.value = [];
   error.value = "";
@@ -30,7 +29,6 @@ const submitSearch = async (term, pageToken = "") => {
     <SearchForm @search="submitSearch" />
     <VideoList v-if="hasSearched" :videos="results" />
 
-    <!-- pagination controls -->
     <div v-if="hasSearched" class="pagination mt-4">
       <v-btn
         color="primary"

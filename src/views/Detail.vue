@@ -17,7 +17,6 @@ const fetchVideo = async () => {
 
   const data = await response.json();
   const item = data.items[0];
-  console.log("tt", item);
 
   video.value = {
     id: route.params.id,
